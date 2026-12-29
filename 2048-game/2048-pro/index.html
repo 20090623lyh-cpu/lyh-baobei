@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf8ef">
+<title>2048 · 数字合成</title>
+<style>
+:root{--bg:#faf8ef;--ink:#776e65;--muted:#9b9187;--board:#bbada0;--empty:#cdc1b4;--accent:#edc22e;--shadow:0 12px 35px #776e6518}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Display","PingFang SC",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:28px 16px 40px}
+.app{width:min(100%,520px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:clamp(48px,12vw,76px);font-weight:900;letter-spacing:-5px;line-height:1;color:#776e65}.scores{display:flex;gap:8px}.scorebox{background:#bbada0;color:white;border-radius:9px;min-width:76px;padding:7px 12px;text-align:center;font-weight:800}.scorebox small{display:block;color:#eee4da;font-size:11px;letter-spacing:1px}.scorebox strong{font-size:22px;line-height:1.2}.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;font-size:15px;line-height:1.5}.intro b{color:#776e65}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:8px;padding:11px 14px;background:#8f7a66;color:white;font:700 14px inherit;cursor:pointer;box-shadow:0 3px 0 #6e5d4e;transition:transform .12s,filter .12s}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6e5d4e}.btn.secondary{background:#a99b8d;box-shadow:0 3px 0 #88796d}.board-wrap{position:relative;background:var(--board);padding:10px;border-radius:12px;box-shadow:var(--shadow);touch-action:none}.board{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;aspect-ratio:1}.cell{min-height:0;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--empty);font-weight:900;font-size:clamp(25px,7vw,46px);letter-spacing:-1px;color:#776e65;user-select:none;transition:background .12s}.cell[data-v="2"]{background:#eee4da}.cell[data-v="4"]{background:#ede0c8}.cell[data-v="8"]{background:#f2b179;color:#fff}.cell[data-v="16"]{background:#f59563;color:#fff}.cell[data-v="32"]{background:#f67c5f;color:#fff}.cell[data-v="64"]{background:#f65e3b;color:#fff}.cell[data-v="128"]{background:#edcf72;color:#fff;font-size:clamp(22px,6vw,39px)}.cell[data-v="256"]{background:#edcc61;color:#fff;font-size:clamp(22px,6vw,39px)}.cell[data-v="512"]{background:#edc850;color:#fff;font-size:clamp(22px,6vw,39px)}.cell[data-v="1024"]{background:#edc53f;color:#fff;font-size:clamp(18px,5vw,33px)}.cell[data-v="2048"]{background:#edc22e;color:#fff;font-size:clamp(18px,5vw,33px);box-shadow:inset 0 0 0 3px #fff8}.cell.high{background:#3c3a32;color:#fff;font-size:clamp(17px,5vw,32px)}.under{display:flex;justify-content:space-between;gap:12px;margin:16px 2px 0;font-size:13px;color:#998f85}.under strong{color:#776e65}.tip{margin:18px 2px 0;padding:14px 15px;background:#ffffff80;border:1px solid #eee8dc;border-radius:10px;font-size:13px;line-height:1.65}.tip b{color:#776e65}.overlay{position:absolute;inset:0;background:#faf8efdb;border-radius:12px;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}.overlay.show{display:flex}.overlay h2{font-size:36px;margin:0 0 6px}.overlay p{margin:0 0 18px}.overlay .btn{font-size:16px;padding:12px 22px}.footer{text-align:center;color:#b1a79c;font-size:11px;margin-top:20px}
+@media(max-width:390px){body{padding:20px 12px}.board-wrap{padding:8px}.board{gap:8px}.intro{font-size:14px}.scorebox{min-width:65px;padding:6px 8px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="brand">2048</div><div class="scores"><div class="scorebox"><small>得分</small><strong id="score">0</strong></div><div class="scorebox"><small>最高分</small><strong id="best">0</strong></div></div></header>
+<section class="intro"><div><b>合并数字，挑战 2048！</b><br>相同数字相撞时会合并。</div><div class="actions"><button class="btn secondary" id="undo">撤销</button><button class="btn" id="restart">新游戏</button></div></section>
+<div class="board-wrap" id="boardWrap"><div class="board" id="board" role="grid" aria-label="2048游戏棋盘"></div><div class="overlay" id="overlay"><h2 id="overTitle">恭喜！</h2><p id="overText">你成功合成了 2048。</p><button class="btn" id="continue">继续挑战</button></div></div>
+<div class="under"><span>最大数字：<strong id="max">2</strong></span><span>操作：方向键 / WASD / 滑动</span></div>
+<div class="tip"><b>怎么玩：</b>使用方向键、WASD 或在棋盘上滑动，让所有方块朝同一方向移动。两个相同数字碰在一起就会合并。合成 <b>2048</b> 即可获胜！</div>
+<div class="footer">离线也能玩 · 进度自动保存在本机</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), boardEl=$('board');
+const safeGet=(key,fallback='0')=>{try{return localStorage.getItem(key)??fallback}catch(_){return fallback}};
+const safeSet=(key,value)=>{try{localStorage.setItem(key,String(value))}catch(_){}};
+let grid,score,won,keepPlaying,history=[];
+let best=Number(safeGet('2048-best','0'));
+$('best').textContent=best;
+const clone=g=>g.map(r=>r.slice());
+function persist(){safeSet('2048-state',JSON.stringify({grid,score,won,keepPlaying,history}))}
+function fresh(){grid=Array.from({length:4},()=>Array(4).fill(0));score=0;won=false;keepPlaying=false;history=[];spawn();spawn();hideOverlay();render()}
+function load(){try{const s=JSON.parse(safeGet('2048-state','null'));if(s&&Array.isArray(s.grid)&&s.grid.length===4&&s.grid.every(r=>Array.isArray(r)&&r.length===4)){grid=s.grid;score=s.score||0;won=!!s.won;keepPlaying=!!s.keepPlaying;history=Array.isArray(s.history)?s.history:[];hideOverlay();render();check();return}}catch(_){}fresh()}
+function spawn(){const empty=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!grid[r][c])empty.push([r,c]);if(!empty.length)return;const [r,c]=empty[Math.floor(Math.random()*empty.length)];grid[r][c]=Math.random()<.9?2:4}
+function render(){boardEl.innerHTML='';let max=0;grid.flat().forEach(v=>{const d=document.createElement('div');d.className='cell';d.setAttribute('role','gridcell');d.dataset.v=v||'';d.textContent=v||'';if(v>2048)d.classList.add('high');if(v)max=Math.max(max,v);boardEl.appendChild(d)});$('score').textContent=score;$('best').textContent=best;$('max').textContent=max||0;$('undo').disabled=!history.length;$('undo').style.opacity=history.length?1:.48;persist()}
+function save(prev){history.push(prev);if(history.length>30)history.shift()}
+function lineMove(line){let a=line.filter(Boolean),gained=0;for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;gained+=a[i];a.splice(i+1,1)}while(a.length<4)a.push(0);return {line:a,gained}}
+function move(dir){const prev={grid:clone(grid),score,won};const before=JSON.stringify(grid);let gained=0;for(let i=0;i<4;i++){let line=[];for(let j=0;j<4;j++){let r=dir==='left'||dir==='right'?i:(dir==='up'?j:3-j),c=dir==='left'?j:dir==='right'?3-j:i;line.push(grid[r][c])}const out=lineMove(line);gained+=out.gained;for(let j=0;j<4;j++){let r=dir==='left'||dir==='right'?i:(dir==='up'?j:3-j),c=dir==='left'?j:dir==='right'?3-j:i;grid[r][c]=out.line[j]}}if(JSON.stringify(grid)===before)return;save(prev);score+=gained;if(score>best){best=score;safeSet('2048-best',best)}spawn();render();check()}
+function check(){if(!won&&!keepPlaying&&grid.flat().includes(2048)){won=true;showOverlay('恭喜通关！','你合成了 2048。还可以继续挑战更大的数字。',true);return}if(!canMove())showOverlay('游戏结束','棋盘已经填满，且没有可合并的方块。',false)}
+function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(!grid[r][c])return true;if(c<3&&grid[r][c]===grid[r][c+1])return true;if(r<3&&grid[r][c]===grid[r+1][c])return true}return false}
+function showOverlay(title,msg,canContinue){$('overTitle').textContent=title;$('overText').textContent=msg;$('continue').style.display=canContinue?'inline-block':'none';$('overlay').classList.add('show')}
+function hideOverlay(){$('overlay').classList.remove('show')}
+function undo(){const s=history.pop();if(!s)return;grid=clone(s.grid);score=s.score;won=s.won;if(!won)keepPlaying=false;hideOverlay();render()}
+$('restart').onclick=()=>{if(confirm('确定开始新游戏吗？当前进度将重置。'))fresh()};
+$('undo').onclick=undo;
+$('continue').onclick=()=>{keepPlaying=true;hideOverlay()};
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};if(map[k]){e.preventDefault();if(!$('overlay').classList.contains('show'))move(map[k])}else if(k==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo()}});
+let start=null;const wrap=$('boardWrap');wrap.addEventListener('touchstart',e=>{const t=e.changedTouches[0];start=[t.clientX,t.clientY]},{passive:true});wrap.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;if($('overlay').classList.contains('show'))return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+load();
+})();
+</script>
+</body></html>
